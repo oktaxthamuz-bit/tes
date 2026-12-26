@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VidSnap Mobile — Pengunduh Video & MP3</title>
+
+  <!-- Font Modern -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- GSAP + ScrollTrigger CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg-outer: #030407;
+      --bg-app: #080b12;
+      --card: rgba(255, 255, 255, 0.045);
+      --card-strong: rgba(255, 255, 255, 0.075);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f6ff;
+      --muted: #9aa4bf;
+      --accent-1: #00e5ff;
+      --accent-2: #8b5cf6;
+      --accent-3: #ec4899;
+      --audio-light: #f9a8d4;
+      --tiktok: #25f4ee;
+      --ig: #e1306c;
+      --fb: #1877f2;
+      --ok: #22c55e;
+      --danger: #f43f5e;
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg-outer);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #111629 0%, var(--bg-outer) 70%);
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* Bar progress scroll di paling atas */
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%) scaleX(0);
+      transform-origin: left center;
+      width: 100%;
+      max-width: 430px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3));
+      z-index: 100;
+      border-radius: 0 3px 3px 0;
+    }
+
+    /* Pembungkus khusus layar HP */
+    .mobile-shell {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background: var(--bg-app);
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.8);
+      overflow-x: clip;
+      padding-bottom: 40px;
+    }
+
+    /* Notifikasi khusus jika dibuka di layar desktop */
+    .desktop-hint {
+      display: none;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(139, 92, 246, 0.14);
+      border-bottom: 1px solid rgba(139, 92, 246, 0.3);
+      padding: 6px 12px;
+      letter-spacing: 0.02em;
+    }
+
+    @media (min-width: 480px) {
+      .desktop-hint {
+        display: block;
+      }
+      .mobile-shell {
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+      }
+    }
+
+    /* Efek cahaya ambient parallax */
+    .glow-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.32;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-1 {
+      width: 240px;
+      height: 240px;
+      background: var(--accent-2);
+      top: -60px;
+      right: -80px;
+    }
+
+    .orb-2 {
+      width: 220px;
+      height: 220px;
+      background: var(--accent-1);
+      top: 320px;
+      left: -100px;
+    }
+
+    .orb-3 {
+      width: 250px;
+      height: 250px;
+      background: var(--accent-3);
+      top: 860px;
+      right: -110px;
+      opacity: 0.22;
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+      padding: 18px 18px 24px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 26px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2), var(--accent-3));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.45);
+    }
+
+    .mode-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      color: #8af4ff;
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #d8dfff;
+      background: var(--card-strong);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .dot-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px var(--ok);
+    }
+
+    .hero h1 {
+      font-size: 29px;
+      line-height: 1.18;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, var(--accent-1), #b58cff, var(--accent-3));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--muted);
+      padding: 0 8px;
+    }
+
+    /* Platform badges */
+    .platforms {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .plat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      transition: all 0.25s ease;
+    }
+
+    .plat-chip .p-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .plat-chip[data-platform="tiktok"].active {
+      color: var(--tiktok);
+      border-color: rgba(37, 244, 238, 0.55);
+      background: rgba(37, 244, 238, 0.12);
+    }
+
+    .plat-chip[data-platform="instagram"].active {
+      color: var(--ig);
+      border-color: rgba(225, 48, 108, 0.55);
+      background: rgba(225, 48, 108, 0.12);
+    }
+
+    .plat-chip[data-platform="facebook"].active {
+      color: #60a5fa;
+      border-color: rgba(24, 119, 242, 0.6);
+      background: rgba(24, 119, 242, 0.15);
+    }
+
+    /* Card Input URL */
+    .glass-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .input-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 8px 10px 8px 12px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--accent-1);
+      box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.14);
+    }
+
+    .input-box input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .input-box input::placeholder {
+      color: #6d7690;
+    }
+
+    .btn-icon {
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.15s ease, background 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .btn-icon:active {
+      transform: scale(0.94);
+    }
+
+    .btn-clear {
+      display: none;
+      padding: 0 9px;
+      color: var(--muted);
+    }
+
+    .btn-clear.show {
+      display: inline-flex;
+    }
+
+    .error-msg {
+      display: none;
+      margin-top: 10px;
+      font-size: 12px;
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      padding: 8px 11px;
+      border-radius: 10px;
+    }
+
+    .error-msg.show {
+      display: block;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 50px;
+      margin-top: 12px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent-1) -10%, var(--accent-2) 55%, var(--accent-3) 120%);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      box-shadow: 0 10px 26px rgba(139, 92, 246, 0.38);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.72;
+      cursor: not-allowed;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.4px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: none;
+    }
+
+    .btn-primary.loading .spinner {
+      display: inline-block;
+    }
+
+    .btn-primary.loading .btn-label-icon {
+      display: none;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .helper-note {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Hasil & Menu Download */
+    .result-card {
+      display: none;
+      margin-top: 16px;
+      overflow: hidden;
+    }
+
+    .result-card.show {
+      display: block;
+    }
+
+    .video-preview {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .thumb-wrap {
+      position: relative;
+      width: 84px;
+      height: 116px;
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: linear-gradient(145deg, #1d243b, #311f4d);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .duration-tag {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .video-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .meta-platform {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(0, 229, 255, 0.14);
+      color: var(--accent-1);
+      margin-bottom: 7px;
+    }
+
+    .meta-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+
+    .meta-author {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .download-options {
+      display: grid;
+      gap: 10px;
+    }
+
+    .dl-btn {
+      width: 100%;
+      min-height: 58px;
+      padding: 12px 14px;
+      border-radius: 15px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      gap: 8px;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .dl-btn:active {
+      transform: scale(0.97);
+    }
+
+    .dl-btn-hd {
+      border-color: rgba(0, 229, 255, 0.48);
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.14), rgba(139, 92, 246, 0.2));
+      box-shadow: 0 8px 22px rgba(0, 229, 255, 0.12);
+    }
+
+    .dl-btn-audio {
+      border-color: rgba(236, 72, 153, 0.46);
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.14), rgba(139, 92, 246, 0.18));
+      box-shadow: 0 8px 22px rgba(236, 72, 153, 0.12);
+    }
+
+    .dl-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .dl-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
+
+    .dl-btn-hd .dl-icon-box {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #061018;
+    }
+
+    .dl-btn-audio .dl-icon-box {
+      background: linear-gradient(135deg, var(--accent-3), var(--accent-2));
+      color: #fff;
+    }
+
+    .dl-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dl-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tag-hd {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--accent-1);
+      color: #031318;
+    }
+
+    .tag-mp3 {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--accent-3);
+      color: #fff;
+    }
+
+    .dl-size {
+      font-size: 11px;
+      font-weight: 600;
+      color: #c8d2ec;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 5px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dl-progress-wrap {
+      display: none;
+      margin-top: 12px;
+    }
+
+    .dl-progress-wrap.show {
+      display: block;
+    }
+
+    .dl-progress-text {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .dl-progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .dl-progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3));
+      transition: width 0.2s linear;
+    }
+
+    /* Section ScrollTrigger */
+    .section {
+      margin-top: 34px;
+    }
+
+    .section-head {
+      margin-bottom: 14px;
+    }
+
+    .section-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--accent-1);
+      margin-bottom: 5px;
+    }
+
+    .section-head h2 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .steps-grid {
+      display: grid;
+      gap: 11px;
+    }
+
+    .step-card {
+      display: flex;
+      gap: 13px;
+      align-items: flex-start;
+      padding: 14px;
+      border-radius: 17px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+
+    .step-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.18), rgba(139, 92, 246, 0.25));
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .step-card h3 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .step-card p {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .quality-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .q-card {
+      padding: 14px;
+      border-radius: 17px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+
+    .q-card.highlight {
+      border-color: rgba(0, 229, 255, 0.42);
+      background: linear-gradient(160deg, rgba(0, 229, 255, 0.08), rgba(139, 92, 246, 0.12));
+    }
+
+    .q-card.audio-card {
+      grid-column: 1 / -1;
+      border-color: rgba(236, 72, 153, 0.42);
+      background: linear-gradient(160deg, rgba(236, 72, 153, 0.1), rgba(139, 92, 246, 0.12));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .q-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      margin-bottom: 9px;
+    }
+
+    .q-card.highlight .q-badge {
+      background: var(--accent-1);
+      color: #031318;
+    }
+
+    .q-card.audio-card .q-badge {
+      background: var(--accent-3);
+      color: #fff;
+    }
+
+    .q-card h3 {
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .q-card ul {
+      list-style: none;
+      display: grid;
+      gap: 5px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .q-card li::before {
+      content: "✓ ";
+      color: var(--accent-1);
+      font-weight: 700;
+    }
+
+    .q-card.audio-card li::before {
+      color: var(--audio-light);
+    }
+
+    .audio-visual {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.28), rgba(139, 92, 246, 0.34));
+      border: 1px solid rgba(236, 72, 153, 0.45);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: #fff;
+    }
+
+    /* FAQ */
+    .faq-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .faq-item {
+      border-radius: 15px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .faq-q {
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .faq-plus {
+      font-size: 18px;
+      color: var(--accent-1);
+      transition: transform 0.25s ease;
+      flex-shrink: 0;
+    }
+
+    .faq-item.open .faq-plus {
+      transform: rotate(45deg);
+    }
+
+    .faq-a {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+
+    .faq-a p {
+      padding: 0 14px 14px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 34px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translate(-50%, 80px);
+      width: calc(100% - 36px);
+      max-width: 394px;
+      background: #141a29;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 12px 14px;
+      border-radius: 14px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress"></div>
+
+  <div class="mobile-shell">
+    <div class="desktop-hint">Tampilan Mobile-Only (maks. 430px) — ideal dibuka dari HP</div>
+
+    <!-- Ambient Orbs Parallax -->
+    <div class="glow-orb orb-1" aria-hidden="true"></div>
+    <div class="glow-orb orb-2" aria-hidden="true"></div>
+    <div class="glow-orb orb-3" aria-hidden="true"></div>
+
+    <main class="content">
+      <!-- Top Bar -->
+      <header class="topbar hero-anim">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </div>
+          <span>VidSnap</span>
+        </div>
+        <span class="mode-badge" id="modeBadge">Mode Demo</span>
+      </header>
+
+      <!-- Hero -->
+      <section class="hero">
+        <div class="hero-pill hero-anim">
+          <span class="dot-pulse"></span>
+          Khusus HP • Video 1080p &amp; Audio MP3
+        </div>
+        <h1 class="hero-anim">
+          Unduh Video &amp; Audio <span class="gradient-text">Cepat &amp; Bersih</span>
+        </h1>
+        <p class="hero-anim">
+          Masukkan URL video TikTok, Instagram, atau Facebook untuk memilih download biasa, HD 1080p tanpa watermark, atau audio MP3 saja.
+        </p>
+
+        <div class="platforms hero-anim">
+          <span class="plat-chip" data-platform="tiktok"><span class="p-dot"></span>TikTok</span>
+          <span class="plat-chip" data-platform="instagram"><span class="p-dot"></span>Instagram</span>
+          <span class="plat-chip" data-platform="facebook"><span class="p-dot"></span>Facebook</span>
+        </div>
+      </section>
+
+      <!-- Form URL -->
+      <section class="glass-card hero-anim" aria-label="Form URL video">
+        <form id="downloadForm" novalidate>
+          <div class="input-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8b95b3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <input
+              type="url"
+              id="urlInput"
+              placeholder="Tempel kode URL video di sini..."
+              autocomplete="off"
+              inputmode="url"
+            />
+            <button type="button" class="btn-icon btn-clear" id="clearBtn" aria-label="Hapus URL">✕</button>
+            <button type="button" class="btn-icon" id="pasteBtn">Tempel</button>
+          </div>
+
+          <div class="error-msg" id="errorMsg" role="alert"></div>
+
+          <button type="submit" class="btn-primary" id="processBtn">
+            <span class="spinner" aria-hidden="true"></span>
+            <svg class="btn-label-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span id="processBtnText">Proses Tautan Video</span>
+          </button>
+
+          <p class="helper-note">
+            Contoh uji coba: <code>https://vt.tiktok.com/demo123</code> atau tempel link IG / FB.
+          </p>
+        </form>
+      </section>
+
+      <!-- Result Card (Muncul setelah proses URL) -->
+      <section class="glass-card result-card" id="resultCard" aria-live="polite">
+        <div class="video-preview">
+          <div class="thumb-wrap">
+            <img id="resThumb" src="" alt="Thumbnail video" />
+            <span class="duration-tag" id="resDuration">00:34</span>
+          </div>
+          <div class="video-meta">
+            <span class="meta-platform" id="resPlatform">TikTok</span>
+            <h2 class="meta-title" id="resTitle">Judul Video</h2>
+            <p class="meta-author" id="resAuthor">@kreator</p>
+          </div>
+        </div>
+
+        <div class="download-options">
+          <!-- Menu Download Biasa -->
+          <button type="button" class="dl-btn" id="btnDlStandard">
+            <div class="dl-left">
+              <div class="dl-icon-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+              </div>
+              <div>
+                <div class="dl-title">Download Biasa</div>
+                <div class="dl-sub">Kualitas SD (480p/720p) • Hemat kuota</div>
+              </div>
+            </div>
+            <span class="dl-size" id="sizeStandard">MP4 • SD</span>
+          </button>
+
+          <!-- Menu Download HD 1080p -->
+          <button type="button" class="dl-btn dl-btn-hd" id="btnDlHd">
+            <div class="dl-left">
+              <div class="dl-icon-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+              </div>
+              <div>
+                <div class="dl-title">
+                  Download HD
+                  <span class="tag-hd">1080P</span>
+                </div>
+                <div class="dl-sub">Full HD jernih • Tanpa watermark</div>
+              </div>
+            </div>
+            <span class="dl-size" id="sizeHd">MP4 • 1080p</span>
+          </button>
+
+          <!-- Menu Download Audio MP3 -->
+          <button type="button" class="dl-btn dl-btn-audio" id="btnDlAudio">
+            <div class="dl-left">
+              <div class="dl-icon-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13"></path>
+                  <circle cx="6" cy="18" r="3"></circle>
+                  <circle cx="18" cy="16" r="3"></circle>
+                </svg>
+              </div>
+              <div>
+                <div class="dl-title">
+                  Download Audio
+                  <span class="tag-mp3">MP3</span>
+                </div>
+                <div class="dl-sub">Suara jernih 128–320 kbps • Tanpa video</div>
+              </div>
+            </div>
+            <span class="dl-size" id="sizeAudio">MP3 • Audio</span>
+          </button>
+        </div>
+
+        <div class="dl-progress-wrap" id="dlProgressWrap">
+          <div class="dl-progress-text">
+            <span id="dlStatusLabel">Menyiapkan unduhan...</span>
+            <span id="dlPercent">0%</span>
+          </div>
+          <div class="dl-progress-track">
+            <div class="dl-progress-fill" id="dlProgressFill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Cara Penggunaan -->
+      <section class="section">
+        <div class="section-head reveal-up">
+          <div class="section-kicker">Panduan Singkat</div>
+          <h2>Cara Menggunakan di HP</h2>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card reveal-card">
+            <div class="step-num">1</div>
+            <div>
+              <h3>Salin URL Video</h3>
+              <p>Buka aplikasi TikTok, Instagram, atau Facebook lalu ketuk Bagikan &rarr; Salin Tautan.</p>
+            </div>
+          </article>
+
+          <article class="step-card reveal-card">
+            <div class="step-num">2</div>
+            <div>
+              <h3>Tempel &amp; Proses</h3>
+              <p>Ketuk tombol Tempel pada kolom input di atas. Platform terdeteksi otomatis sebelum diproses.</p>
+            </div>
+          </article>
+
+          <article class="step-card reveal-card">
+            <div class="step-num">3</div>
+            <div>
+              <h3>Pilih Video atau MP3</h3>
+              <p>Pilih kualitas SD untuk ukuran ringan, HD 1080p untuk video tajam, atau Audio MP3 untuk menyimpan suaranya saja.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Section: Perbandingan Kualitas -->
+      <section class="section">
+        <div class="section-head reveal-up">
+          <div class="section-kicker">Opsi Format</div>
+          <h2>Biasa, HD 1080p &amp; MP3</h2>
+        </div>
+
+        <div class="quality-compare">
+          <div class="q-card reveal-card">
+            <span class="q-badge">STANDAR</span>
+            <h3>Download Biasa</h3>
+            <ul>
+              <li>Resolusi 480p–720p</li>
+              <li>Ukuran lebih kecil</li>
+              <li>Cepat di jaringan lambat</li>
+            </ul>
+          </div>
+
+          <div class="q-card highlight reveal-card">
+            <span class="q-badge">1080P FULL HD</span>
+            <h3>Download HD</h3>
+            <ul>
+              <li>Resolusi hingga 1080p</li>
+              <li>Opsi tanpa watermark</li>
+              <li>Tajam untuk edit ulang</li>
+            </ul>
+          </div>
+
+          <div class="q-card audio-card reveal-card">
+            <div>
+              <span class="q-badge">AUDIO ONLY</span>
+              <h3>Download Audio MP3</h3>
+              <ul>
+                <li>Ekstrak suara/musik saja dalam format .mp3</li>
+                <li>Ukuran file jauh lebih hemat memori HP</li>
+                <li>Cocok untuk sound editing &amp; arsip audio</li>
+              </ul>
+            </div>
+            <div class="audio-visual" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"></path>
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="16" r="3"></circle>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: FAQ -->
+      <section class="section">
+        <div class="section-head reveal-up">
+          <div class="section-kicker">Tanya Jawab</div>
+          <h2>Pertanyaan Umum</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item reveal-card">
+            <button type="button" class="faq-q">
+              <span>Mengapa saat ini tampil sebagai Mode Demo?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-a">
+              <p>Karena browser memblokir pengambilan video dan audio lintas domain secara langsung (CORS). Hubungkan variabel <code>API_ENDPOINT</code> di bagian script ke server backend atau API media resmi milik Anda untuk mengaktifkan unduhan nyata.</p>
+            </div>
+          </div>
+
+          <div class="faq-item reveal-card">
+            <button type="button" class="faq-q">
+              <span>Apakah file audio MP3 selalu tersedia?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-a">
+              <p>Tersedia jika backend Anda menyediakan field <code>audio_url</code> (hasil ekstraksi audio atau tautan sound asli dari platform terkait).</p>
+            </div>
+          </div>
+
+          <div class="faq-item reveal-card">
+            <button type="button" class="faq-q">
+              <span>Apakah kualitas 1080p selalu tersedia?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-a">
+              <p>Tergantung resolusi asli video yang diunggah kreator dan format yang disediakan oleh endpoint backend Anda.</p>
+            </div>
+          </div>
+
+          <div class="faq-item reveal-card">
+            <button type="button" class="faq-q">
+              <span>Apakah halaman ini memang khusus layar HP?</span>
+              <span class="faq-plus">+</span>
+            </button>
+            <div class="faq-a">
+              <p>Ya, seluruh komponen, ukuran tombol sentuh, serta batas lebar 430px dirancang khusus untuk kenyamanan navigasi satu tangan di smartphone.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="reveal-up">
+        <p><strong>VidSnap Mobile</strong> — Template UI Mobile + GSAP ScrollTrigger</p>
+        <p>Gunakan hanya untuk mengunduh konten milik Anda sendiri atau yang memiliki izin pemilik hak cipta.</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    /**
+     * ============================================================
+     * KONFIGURASI BACKEND / API
+     * ============================================================
+     * Ubah USE_DEMO_MODE ke false dan isi API_ENDPOINT dengan URL
+     * backend milik Anda (POST JSON: { url: "...", platform: "..." }).
+     *
+     * Format JSON respons yang diharapkan dari backend:
+     * {
+     *   "platform": "TikTok",
+     *   "title": "Judul video",
+     *   "author": "@username",
+     *   "duration": "00:34",
+     *   "thumbnail": "https://...",
+     *   "standard_url": "https://...",
+     *   "standard_size": "6.4 MB",
+     *   "hd_url": "https://...",
+     *   "hd_size": "18.2 MB",
+     *   "audio_url": "https://...",
+     *   "audio_size": "1.8 MB"
+     * }
+     */
+    const CONFIG = {
+      USE_DEMO_MODE: true,
+      API_ENDPOINT: ""
+    };
+
+    // Thumbnail SVG offline untuk Mode Demo
+    const DEMO_THUMB = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="340" viewBox="0 0 240 340">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#00e5ff"/>
+            <stop offset="50%" stop-color="#8b5cf6"/>
+            <stop offset="100%" stop-color="#ec4899"/>
+          </linearGradient>
+        </defs>
+        <rect width="240" height="340" fill="url(#g)"/>
+        <circle cx="120" cy="155" r="36" fill="rgba(0,0,0,0.45)"/>
+        <polygon points="111,139 111,171 139,155" fill="#fff"/>
+        <text x="120" y="226" font-family="sans-serif" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">PREVIEW</text>
+        <text x="120" y="250" font-family="sans-serif" font-size="13" fill="rgba(255,255,255,0.85)" text-anchor="middle">1080p &amp; MP3</text>
+      </svg>`
+    );
+
+    // Elemen DOM
+    const urlInput = document.getElementById("urlInput");
+    const pasteBtn = document.getElementById("pasteBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const downloadForm = document.getElementById("downloadForm");
+    const processBtn = document.getElementById("processBtn");
+    const processBtnText = document.getElementById("processBtnText");
+    const errorMsg = document.getElementById("errorMsg");
+    const resultCard = document.getElementById("resultCard");
+    const modeBadge = document.getElementById("modeBadge");
+    const resThumb = document.getElementById("resThumb");
+    const resDuration = document.getElementById("resDuration");
+    const resPlatform = document.getElementById("resPlatform");
+    const resTitle = document.getElementById("resTitle");
+    const resAuthor = document.getElementById("resAuthor");
+    const sizeStandard = document.getElementById("sizeStandard");
+    const sizeHd = document.getElementById("sizeHd");
+    const sizeAudio = document.getElementById("sizeAudio");
+    const btnDlStandard = document.getElementById("btnDlStandard");
+    const btnDlHd = document.getElementById("btnDlHd");
+    const btnDlAudio = document.getElementById("btnDlAudio");
+    const dlProgressWrap = document.getElementById("dlProgressWrap");
+    const dlStatusLabel = document.getElementById("dlStatusLabel");
+    const dlPercent = document.getElementById("dlPercent");
+    const dlProgressFill = document.getElementById("dlProgressFill");
+    const toastEl = document.getElementById("toast");
+    const platChips = document.querySelectorAll(".plat-chip");
+
+    let currentMedia = null;
+    let progressTimer = null;
+
+    if (!CONFIG.USE_DEMO_MODE && CONFIG.API_ENDPOINT) {
+      modeBadge.textContent = "API Aktif";
+    }
+
+    // Utility aman untuk validasi URL
+    function isSafeHttpUrl(value) {
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }
+
+    // Deteksi platform dari tautan
+    function detectPlatform(url) {
+      const lower = (url || "").toLowerCase();
+      if (/(tiktok\.com|vt\.tiktok\.com|vm\.tiktok\.com)/.test(lower)) return "tiktok";
+      if (/(instagram\.com|instagr\.am)/.test(lower)) return "instagram";
+      if (/(facebook\.com|fb\.watch|fb\.com)/.test(lower)) return "facebook";
+      return null;
+    }
+
+    function formatPlatformName(key) {
+      if (key === "tiktok") return "TikTok";
+      if (key === "instagram") return "Instagram";
+      if (key === "facebook") return "Facebook";
+      return "Video";
+    }
+
+    function updatePlatformHighlight(val) {
+      const detected = detectPlatform(val);
+      platChips.forEach((chip) => {
+        chip.classList.toggle("active", chip.dataset.platform === detected);
+      });
+      clearBtn.classList.toggle("show", val.trim().length > 0);
+    }
+
+    function showError(msg) {
+      errorMsg.textContent = msg;
+      errorMsg.classList.add("show");
+      if (window.gsap) {
+        gsap.fromTo(errorMsg, { x: -6 }, { x: 0, duration: 0.35, ease: "elastic.out(1, 0.35)" });
+      }
+    }
+
+    function hideError() {
+      errorMsg.classList.remove("show");
+      errorMsg.textContent = "";
+    }
+
+    let toastTimeout;
+    function showToast(message) {
+      toastEl.textContent = message;
+      clearTimeout(toastTimeout);
+      if (window.gsap) {
+        gsap.killTweensOf(toastEl);
+        gsap.to(toastEl, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" });
+        toastTimeout = setTimeout(() => {
+          gsap.to(toastEl, { opacity: 0, y: 80, duration: 0.3, ease: "power2.in" });
+        }, 3000);
+      } else {
+        toastEl.style.opacity = "1";
+        toastEl.style.transform = "translate(-50%, 0)";
+        toastTimeout = setTimeout(() => {
+          toastEl.style.opacity = "0";
+        }, 3000);
+      }
+    }
+
+    // Event Input
+    urlInput.addEventListener("input", () => {
+      hideError();
+      updatePlatformHighlight(urlInput.value);
+    });
+
+    // Tombol Tempel Clipboard
+    pasteBtn.addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          urlInput.value = text.trim();
+          hideError();
+          updatePlatformHighlight(urlInput.value);
+          showToast("Tautan berhasil ditempel.");
+        } else {
+          showToast("Clipboard masih kosong.");
+        }
+      } catch {
+        urlInput.focus();
+        showToast("Izinkan akses clipboard atau tempel manual (tekan lama).");
+      }
+    });
+
+    // Tombol Hapus
+    clearBtn.addEventListener("click", () => {
+      urlInput.value = "";
+      hideError();
+      updatePlatformHighlight("");
+      resultCard.classList.remove("show");
+      dlProgressWrap.classList.remove("show");
+      clearInterval(progressTimer);
+      currentMedia = null;
+      urlInput.focus();
+    });
+
+    // Submit URL
+    downloadForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideError();
+      const rawUrl = urlInput.value.trim();
+
+      if (!rawUrl) {
+        showError("Masukkan atau tempel URL video terlebih dahulu.");
+        return;
+      }
+
+      if (!isSafeHttpUrl(rawUrl)) {
+        showError("Format URL tidak valid. Pastikan diawali http:// atau https://.");
+        return;
+      }
+
+      const platform = detectPlatform(rawUrl);
+      if (!platform) {
+        showError("URL belum didukung. Gunakan tautan dari TikTok, Instagram, atau Facebook.");
+        return;
+      }
+
+      // Loading state
+      processBtn.disabled = true;
+      processBtn.classList.add("loading");
+      processBtnText.textContent = "Mengambil Data Video...";
+      dlProgressWrap.classList.remove("show");
+      clearInterval(progressTimer);
+
+      try {
+        let data;
+
+        if (!CONFIG.USE_DEMO_MODE && CONFIG.API_ENDPOINT) {
+          const response = await fetch(CONFIG.API_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: rawUrl, platform })
+          });
+
+          if (!response.ok) {
+            throw new Error("Server gagal memproses tautan video.");
+          }
+
+          data = await response.json();
+        } else {
+          // Simulasi respons cepat di Mode Demo
+          await new Promise((resolve) => setTimeout(resolve, 950));
+          data = {
+            platform: formatPlatformName(platform),
+            title: `Contoh Video ${formatPlatformName(platform)} — Siap Pilih SD, HD 1080p, atau MP3`,
+            author: `@kreator_${platform}`,
+            duration: "00:34",
+            thumbnail: DEMO_THUMB,
+            standard_url: "",
+            standard_size: "6.4 MB",
+            hd_url: "",
+            hd_size: "18.2 MB",
+            audio_url: "",
+            audio_size: "1.8 MB"
+          };
+        }
+
+        currentMedia = data;
+        renderResult(data);
+      } catch (err) {
+        showError(err.message || "Terjadi kesalahan saat memproses URL.");
+      } finally {
+        processBtn.disabled = false;
+        processBtn.classList.remove("loading");
+        processBtnText.textContent = "Proses Tautan Video";
+      }
+    });
+
+    function renderResult(data) {
+      resPlatform.textContent = data.platform || "Video";
+      resTitle.textContent = data.title || "Video siap diunduh";
+      resAuthor.textContent = data.author || "@kreator";
+      resDuration.textContent = data.duration || "00:00";
+
+      const thumbSrc = data.thumbnail && (data.thumbnail.startsWith("data:image/") || isSafeHttpUrl(data.thumbnail))
+        ? data.thumbnail
+        : DEMO_THUMB;
+      resThumb.src = thumbSrc;
+
+      sizeStandard.textContent = data.standard_size ? `MP4 • ${data.standard_size}` : "MP4 • SD";
+      sizeHd.textContent = data.hd_size ? `1080p • ${data.hd_size}` : "MP4 • 1080p";
+      sizeAudio.textContent = data.audio_size ? `MP3 • ${data.audio_size}` : "MP3 • Audio";
+
+      resultCard.classList.add("show");
+
+      if (window.gsap) {
+        gsap.fromTo(
+          resultCard,
+          { opacity: 0, y: 20, scale: 0.96 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "back.out(1.4)", clearProps: "transform", overwrite: "auto" }
+        );
+        gsap.fromTo(
+          ".dl-btn",
+          { opacity: 0, y: 12 },
+          { opacity: 1, y: 0, duration: 0.4, stagger: 0.07, delay: 0.12, ease: "power2.out", clearProps: "transform", overwrite: "auto" }
+        );
+      }
+
+      setTimeout(() => {
+        resultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 150);
+    }
+
+    function startDownload(type) {
+      if (!currentMedia) return;
+
+      const metaMap = {
+        standard: {
+          url: currentMedia.standard_url,
+          label: "Biasa (SD)",
+          filename: "video-sd.mp4"
+        },
+        hd: {
+          url: currentMedia.hd_url,
+          label: "HD 1080p (Tanpa Watermark)",
+          filename: "video-1080p.mp4"
+        },
+        audio: {
+          url: currentMedia.audio_url,
+          label: "Audio MP3",
+          filename: "audio.mp3"
+        }
+      };
+
+      const selected = metaMap[type];
+      if (!selected) return;
+
+      clearInterval(progressTimer);
+      dlProgressWrap.classList.add("show");
+      dlStatusLabel.textContent = `Menyiapkan ${selected.label}...`;
+      dlPercent.textContent = "0%";
+      dlProgressFill.style.width = "0%";
+
+      let pct = 0;
+      progressTimer = setInterval(() => {
+        pct = Math.min(100, pct + Math.floor(Math.random() * 18) + 12);
+        dlPercent.textContent = `${pct}%`;
+        dlProgressFill.style.width = `${pct}%`;
+
+        if (pct >= 100) {
+          clearInterval(progressTimer);
+          if (selected.url && isSafeHttpUrl(selected.url)) {
+            dlStatusLabel.textContent = `Memulai unduhan ${selected.label}...`;
+            const a = document.createElement("a");
+            a.href = selected.url;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.download = selected.filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast(`Unduhan ${selected.label} dimulai.`);
+          } else {
+            dlStatusLabel.textContent = `Simulasi selesai (${selected.label})`;
+            showToast("Mode Demo: isi API_ENDPOINT untuk mengunduh file asli.");
+          }
+        }
+      }, 160);
+    }
+
+    btnDlStandard.addEventListener("click", () => startDownload("standard"));
+    btnDlHd.addEventListener("click", () => startDownload("hd"));
+    btnDlAudio.addEventListener("click", () => startDownload("audio"));
+
+    // Accordion FAQ
+    document.querySelectorAll(".faq-item").forEach((item) => {
+      const btn = item.querySelector(".faq-q");
+      const answer = item.querySelector(".faq-a");
+      btn.addEventListener("click", () => {
+        const isOpen = item.classList.toggle("open");
+        answer.style.maxHeight = isOpen ? `${answer.scrollHeight}px` : "0px";
+      });
+    });
+
+    // Inisialisasi GSAP + ScrollTrigger
+    window.addEventListener("DOMContentLoaded", () => {
+      if (!window.gsap || !window.ScrollTrigger) return;
+      gsap.registerPlugin(ScrollTrigger);
+
+      // 1. Entrance animasi Hero saat halaman dibuka
+      gsap.from(".hero-anim", {
+        y: 26,
+        opacity: 0,
+        duration: 0.72,
+        stagger: 0.08,
+        ease: "power3.out",
+        clearProps: "transform"
+      });
+
+      // 2. Progress Bar atas mengikuti scroll halaman
+      gsap.to("#scrollProgress", {
+        scaleX: 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".mobile-shell",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.25
+        }
+      });
+
+      // 3. Parallax ambient orb glow mengikuti scroll
+      gsap.to(".orb-1", {
+        y: 120,
+        x: -35,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".mobile-shell",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 1
+        }
+      });
+
+      gsap.to(".orb-2", {
+        y: -140,
+        x: 45,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".mobile-shell",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 1.2
+        }
+      });
+
+      gsap.to(".orb-3", {
+        y: -110,
+        x: -30,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".mobile-shell",
+          start: "top center",
+          end: "bottom bottom",
+          scrub: 1
+        }
+      });
+
+      // 4. Reveal judul section saat di-scroll
+      gsap.utils.toArray(".reveal-up").forEach((el) => {
+        gsap.fromTo(
+          el,
+          { y: 24, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.65,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 88%",
+              once: true
+            }
+          }
+        );
+      });
+
+      // 5. Reveal kartu bertahap saat masuk viewport
+      gsap.utils.toArray(".reveal-card").forEach((card, index) => {
+        gsap.fromTo(
+          card,
+          { y: 30, opacity: 0, scale: 0.96 },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.58,
+            delay: (index % 2) * 0.06,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: card,
+              start: "top 90%",
+              once: true
+            }
+          }
+        );
+      });
+    });
+  </script>
+</body>
+</html>
