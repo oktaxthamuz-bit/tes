@@ -1,0 +1,16 @@
+{
+  "name": "hima-downloader-api",
+  "version": "3.0.0",
+  "description": "HIMA Downloader — Pengunduh Video TikTok, Instagram, Facebook (SD, HD 1080p, Audio MP3) dengan Backend Node.js + yt-dlp + FFmpeg",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}
